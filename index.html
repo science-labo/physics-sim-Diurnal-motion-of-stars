@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>星の日周運動 - 3D天球シミュレーター</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+        
+        canvas {
+            display: block;
+            cursor: grab;
+        }
+        
+        canvas:active {
+            cursor: grabbing;
+        }
+        
+        #controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #4a9eff;
+            min-width: 280px;
+            max-width: calc(100vw - 20px);
+            box-shadow: 0 0 20px rgba(74, 158, 255, 0.3);
+            z-index: 100;
+        }
+        
+        @media (max-width: 768px) {
+            #controls {
+                min-width: unset;
+                width: calc(100vw - 20px);
+                padding: 12px;
+            }
+        }
+        
+        h1 {
+            font-size: 18px;
+            margin-bottom: 12px;
+            color: #4a9eff;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 16px;
+                margin-bottom: 10px;
+            }
+        }
+        
+        .control-group {
+            margin-bottom: 12px;
+        }
+        
+        @media (max-width: 768px) {
+            .control-group {
+                margin-bottom: 10px;
+            }
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+            color: #aaa;
+        }
+        
+        @media (max-width: 768px) {
+            label {
+                font-size: 12px;
+            }
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 5px 0;
+            background: #4a9eff;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.3s;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        
+        @media (max-width: 768px) {
+            button {
+                padding: 14px;
+                font-size: 15px;
+            }
+        }
+        
+        button:hover {
+            background: #3a8eef;
+        }
+        
+        button.active {
+            background: #ff4a4a;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            margin: 5px 0;
+            height: 30px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+        }
+        
+        input[type="range"]::-webkit-slider-track {
+            width: 100%;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #4a9eff;
+            border-radius: 50%;
+            cursor: pointer;
+            margin-top: -7px;
+        }
+        
+        input[type="range"]::-moz-range-track {
+            width: 100%;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #4a9eff;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+        
+        @media (max-width: 768px) {
+            input[type="range"]::-webkit-slider-thumb {
+                width: 24px;
+                height: 24px;
+                margin-top: -9px;
+            }
+            
+            input[type="range"]::-moz-range-thumb {
+                width: 24px;
+                height: 24px;
+            }
+        }
+        
+        .info {
+            font-size: 11px;
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .info {
+                font-size: 10px;
+            }
+        }
+        
+        #time-display {
+            background: rgba(74, 158, 255, 0.2);
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+        
+        @media (max-width: 768px) {
+            #time-display {
+                font-size: 15px;
+                padding: 8px;
+            }
+        }
+        
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 12px;
+            border-radius: 10px;
+            border: 2px solid #4a9eff;
+            font-size: 11px;
+            z-index: 100;
+        }
+        
+        @media (max-width: 768px) {
+            .legend {
+                bottom: 10px;
+                right: 10px;
+                padding: 8px;
+                font-size: 10px;
+            }
+        }
+        
+        .legend-item {
+            margin: 4px 0;
+            display: flex;
+            align-items: center;
+        }
+        
+        @media (max-width: 768px) {
+            .legend-item {
+                margin: 3px 0;
+            }
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-right: 8px;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        
+        @media (max-width: 768px) {
+            .legend-color {
+                width: 14px;
+                height: 14px;
+                margin-right: 6px;
+            }
+        }
+        
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 12px;
+            border-radius: 10px;
+            border: 2px solid #4a9eff;
+            max-width: 280px;
+            z-index: 100;
+        }
+        
+        #instructions h3 {
+            font-size: 13px;
+            margin-bottom: 8px;
+            color: #4a9eff;
+        }
+        
+        #instructions p {
+            font-size: 11px;
+            line-height: 1.5;
+            color: #ccc;
+        }
+        
+        @media (max-width: 768px) {
+            #instructions {
+                display: none;
+            }
+        }
+        
+        #mobile-help {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #4a9eff;
+            max-width: 80vw;
+            text-align: center;
+            z-index: 200;
+        }
+        
+        #mobile-help.show {
+            display: block;
+        }
+        
+        #mobile-help h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #4a9eff;
+        }
+        
+        #mobile-help p {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #ccc;
+            margin-bottom: 15px;
+        }
+        
+        #mobile-help button {
+            width: auto;
+            padding: 10px 30px;
+        }
+        
+        #help-btn {
+            display: none;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            background: rgba(74, 158, 255, 0.8);
+            border-radius: 50%;
+            font-size: 20px;
+            z-index: 101;
+        }
+        
+        @media (max-width: 768px) {
+            #help-btn {
+                display: block;
+            }
+        }
+        
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 8px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container">
+        <canvas id="starCanvas"></canvas>
+        
+        <div id="controls">
+            <h1>🌟 星の日周運動</h1>
+            
+            <div id="time-display">
+                時刻: <span id="current-time">00:00</span>
+            </div>
+            
+            <div class="control-group">
+                <button id="playPauseBtn">▶️ 再生</button>
+            </div>
+            
+            <div class="control-group">
+                <label>時間の速さ: <span id="speedValue">10</span>倍速</label>
+                <input type="range" id="speedSlider" min="1" max="100" value="10">
+            </div>
+            
+            <div class="control-group">
+                <label>観測地の緯度: <span id="latitudeValue">35</span>°N</label>
+                <input type="range" id="latitudeSlider" min="0" max="90" value="35">
+                <div class="info">※日本の緯度は約35度です</div>
+            </div>
+            
+            <div class="control-group">
+                <button id="resetBtn">🔄 リセット</button>
+            </div>
+            
+            <div class="control-group">
+                <label>
+                    <input type="checkbox" id="showConstellations" checked>
+                    星座線を表示
+                </label>
+                <label>
+                    <input type="checkbox" id="showGrid" checked>
+                    方位グリッドを表示
+                </label>
+            </div>
+        </div>
+        
+        <div class="legend">
+            <h3>凡例</h3>
+            <div class="legend-item">
+                <span class="legend-color" style="background: #ffff00;"></span>
+                北極星
+            </div>
+            <div class="legend-item">
+                <span class="legend-color" style="background: #ff8800;"></span>
+                北斗七星
+            </div>
+            <div class="legend-item">
+                <span class="legend-color" style="background: #00ffff;"></span>
+                オリオン座
+            </div>
+            <div class="legend-item">
+                <span class="legend-color" style="background: #ffffff;"></span>
+                その他の星
+            </div>
+        </div>
+        
+        <div id="instructions">
+            <h3>📖 使い方</h3>
+            <p>
+                <strong>マウスドラッグ:</strong> 視点を回転<br>
+                <strong>ホイール:</strong> ズーム<br>
+                <br>
+                天球の中心から星空を見上げています。<br>
+                星は天の北極を中心に反時計回りに回転します。<br>
+                <br>
+                地平線より下の星は地面に隠れて見えません。
+            </p>
+        </div>
+        
+        <button id="help-btn">?</button>
+        
+        <div id="mobile-help">
+            <h3>📖 使い方</h3>
+            <p>
+                <strong>スワイプ:</strong> 視点を回転<br>
+                <strong>ピンチ:</strong> ズーム<br>
+                <br>
+                天球の中心から星空を見上げています。<br>
+                星は天の北極を中心に反時計回りに回転します。
+            </p>
+            <button id="close-help">閉じる</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('starCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // キャンバスサイズの設定
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        // グローバル変数
+        let time = 0; // 時間（時）
+        let isPlaying = false;
+        let speed = 10;
+        let latitude = 35; // 緯度
+        let showConstellations = true;
+        let showGrid = true;
+        
+        // カメラ制御
+        let camera = {
+            rotX: 0,
+            rotY: 0,
+            zoom: 1
+        };
+        
+        let isDragging = false;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+        
+        // 星のデータ構造
+        class Star {
+            constructor(ra, dec, magnitude, name = '', type = 'normal') {
+                this.ra = ra; // 赤経（時間単位: 0-24）
+                this.dec = dec; // 赤緯（度: -90 to 90）
+                this.magnitude = magnitude; // 等級
+                this.name = name;
+                this.type = type; // 'polaris', 'bigdipper', 'orion', 'normal'
+            }
+            
+            getColor() {
+                switch(this.type) {
+                    case 'polaris': return '#ffff00';
+                    case 'bigdipper': return '#ff8800';
+                    case 'orion': return '#00ffff';
+                    default: return '#ffffff';
+                }
+            }
+            
+            getSize() {
+                // 等級から星のサイズを計算（等級が小さいほど明るく大きい）
+                const baseSize = Math.max(1, 6 - this.magnitude);
+                return baseSize * camera.zoom;
+            }
+        }
+        
+        // 星座データの作成
+        function createStars() {
+            const stars = [];
+            
+            // 北極星（こぐま座α星）
+            stars.push(new Star(2.53, 89.26, 2.0, '北極星', 'polaris'));
+            
+            // 北斗七星（おおぐま座）
+            const bigDipper = [
+                {ra: 11.06, dec: 61.75, mag: 1.8, name: 'ドゥーベ'},
+                {ra: 11.03, dec: 56.38, mag: 2.4, name: 'メラク'},
+                {ra: 11.90, dec: 53.69, mag: 2.4, name: 'フェクダ'},
+                {ra: 12.25, dec: 57.03, mag: 3.3, name: 'メグレズ'},
+                {ra: 12.90, dec: 55.96, mag: 1.8, name: 'アリオト'},
+                {ra: 13.40, dec: 54.93, mag: 2.2, name: 'ミザール'},
+                {ra: 13.79, dec: 49.31, mag: 1.9, name: 'ベネトナシュ'}
+            ];
+            bigDipper.forEach(s => stars.push(new Star(s.ra, s.dec, s.mag, s.name, 'bigdipper')));
+            
+            // オリオン座
+            const orion = [
+                {ra: 5.24, dec: 8.90, mag: 1.7, name: 'ベテルギウス'},
+                {ra: 5.53, dec: -0.30, mag: 1.5, name: 'ベラトリックス'},
+                {ra: 5.59, dec: -1.20, mag: 1.6, name: 'アルニラム'},
+                {ra: 5.58, dec: -1.94, mag: 1.8, name: 'アルニタク'},
+                {ra: 5.60, dec: -1.20, mag: 2.2, name: 'ミンタカ'},
+                {ra: 5.24, dec: -8.20, mag: 0.1, name: 'リゲル'},
+                {ra: 5.40, dec: -2.60, mag: 2.8, name: 'サイフ'}
+            ];
+            orion.forEach(s => stars.push(new Star(s.ra, s.dec, s.mag, s.name, 'orion')));
+            
+            // その他のランダムな星を追加
+            for(let i = 0; i < 200; i++) {
+                const ra = Math.random() * 24;
+                const dec = (Math.random() - 0.5) * 160; // -80 to 80度
+                const mag = 2 + Math.random() * 3;
+                stars.push(new Star(ra, dec, mag));
+            }
+            
+            return stars;
+        }
+        
+        const stars = createStars();
+        
+        // 星座線の定義（星のインデックス）
+        const constellationLines = {
+            bigDipper: [
+                [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], // 北斗七星の柄杓
+                [1, 4] // 柄杓の口を閉じる
+            ],
+            orion: [
+                [8, 9], [9, 10], [10, 11], [11, 12], [12, 8], // オリオンの四角形
+                [10, 13], [13, 14] // ベルトと剣
+            ]
+        };
+        
+        // 赤道座標を地平座標に変換
+        function equatorialToHorizontal(ra, dec, lst, lat) {
+            // 時角を計算
+            const ha = (lst - ra) * 15; // 度に変換
+            
+            // ラジアンに変換
+            const haRad = ha * Math.PI / 180;
+            const decRad = dec * Math.PI / 180;
+            const latRad = lat * Math.PI / 180;
+            
+            // 高度（altitude）を計算
+            const sinAlt = Math.sin(decRad) * Math.sin(latRad) + 
+                          Math.cos(decRad) * Math.cos(latRad) * Math.cos(haRad);
+            const alt = Math.asin(sinAlt);
+            
+            // 方位角（azimuth）を計算
+            const cosA = (Math.sin(decRad) - Math.sin(alt) * Math.sin(latRad)) / 
+                        (Math.cos(alt) * Math.cos(latRad));
+            let az = Math.acos(Math.max(-1, Math.min(1, cosA)));
+            
+            if (Math.sin(haRad) > 0) {
+                az = 2 * Math.PI - az;
+            }
+            
+            return {
+                altitude: alt,
+                azimuth: az
+            };
+        }
+        
+        // 球面座標を3D直交座標に変換
+        function sphericalToCartesian(altitude, azimuth, radius = 500) {
+            const x = radius * Math.cos(altitude) * Math.sin(azimuth);
+            const y = radius * Math.sin(altitude);
+            const z = radius * Math.cos(altitude) * Math.cos(azimuth);
+            return {x, y, z};
+        }
+        
+        // 3D座標を2D画面座標に投影
+        function project3DTo2D(x, y, z) {
+            // カメラ回転を適用
+            const cosX = Math.cos(camera.rotX);
+            const sinX = Math.sin(camera.rotX);
+            const cosY = Math.cos(camera.rotY);
+            const sinY = Math.sin(camera.rotY);
+            
+            // Y軸回転
+            let x1 = x * cosY - z * sinY;
+            let z1 = x * sinY + z * cosY;
+            let y1 = y;
+            
+            // X軸回転
+            let y2 = y1 * cosX - z1 * sinX;
+            let z2 = y1 * sinX + z1 * cosX;
+            let x2 = x1;
+            
+            // 透視投影
+            const distance = 800;
+            const scale = distance / (distance + z2);
+            
+            return {
+                x: canvas.width / 2 + x2 * scale,
+                y: canvas.height / 2 - y2 * scale,
+                scale: scale,
+                depth: z2
+            };
+        }
+        
+        // 方位グリッドの描画
+        function drawGrid() {
+            if (!showGrid) return;
+            
+            ctx.strokeStyle = 'rgba(74, 158, 255, 0.3)';
+            ctx.lineWidth = 1;
+            
+            // 方位線（東西南北）
+            const directions = [
+                {az: 0, label: '北'},
+                {az: Math.PI / 2, label: '東'},
+                {az: Math.PI, label: '南'},
+                {az: Math.PI * 3 / 2, label: '西'}
+            ];
+            
+            directions.forEach(dir => {
+                ctx.beginPath();
+                for (let alt = 0; alt <= Math.PI / 2; alt += 0.1) {
+                    const pos3d = sphericalToCartesian(alt, dir.az);
+                    const pos2d = project3DTo2D(pos3d.x, pos3d.y, pos3d.z);
+                    if (pos2d.depth > 0) {
+                        if (alt === 0) {
+                            ctx.moveTo(pos2d.x, pos2d.y);
+                        } else {
+                            ctx.lineTo(pos2d.x, pos2d.y);
+                        }
+                    }
+                }
+                ctx.stroke();
+                
+                // 方位ラベル
+                const labelPos3d = sphericalToCartesian(0, dir.az);
+                const labelPos2d = project3DTo2D(labelPos3d.x, labelPos3d.y, labelPos3d.z);
+                if (labelPos2d.depth > 0) {
+                    ctx.fillStyle = '#4a9eff';
+                    ctx.font = '16px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(dir.label, labelPos2d.x, labelPos2d.y);
+                }
+            });
+            
+            // 高度線
+            for (let alt = 15; alt <= 75; alt += 15) {
+                ctx.beginPath();
+                const altRad = alt * Math.PI / 180;
+                for (let az = 0; az <= Math.PI * 2; az += 0.1) {
+                    const pos3d = sphericalToCartesian(altRad, az);
+                    const pos2d = project3DTo2D(pos3d.x, pos3d.y, pos3d.z);
+                    if (pos2d.depth > 0) {
+                        if (az === 0) {
+                            ctx.moveTo(pos2d.x, pos2d.y);
+                        } else {
+                            ctx.lineTo(pos2d.x, pos2d.y);
+                        }
+                    }
+                }
+                ctx.closePath();
+                ctx.stroke();
+            }
+        }
+        
+        // 天の赤道の描画
+        function drawCelestialEquator() {
+            ctx.strokeStyle = 'rgba(255, 255, 0, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            const lst = time;
+            for (let ra = 0; ra < 24; ra += 0.1) {
+                const coords = equatorialToHorizontal(ra, 0, lst, latitude);
+                const pos3d = sphericalToCartesian(coords.altitude, coords.azimuth);
+                const pos2d = project3DTo2D(pos3d.x, pos3d.y, pos3d.z);
+                
+                if (pos2d.depth > 0) {
+                    if (ra === 0) {
+                        ctx.moveTo(pos2d.x, pos2d.y);
+                    } else {
+                        ctx.lineTo(pos2d.x, pos2d.y);
+                    }
+                }
+            }
+            ctx.stroke();
+        }
+        
+        // 星の描画
+        function drawStars() {
+            const lst = time; // 地方恒星時
+            
+            // 深度ソート用の配列
+            const starPositions = [];
+            
+            stars.forEach((star, index) => {
+                const coords = equatorialToHorizontal(star.ra, star.dec, lst, latitude);
+                
+                // 地平線より上の星のみ描画
+                if (coords.altitude > 0) {
+                    const pos3d = sphericalToCartesian(coords.altitude, coords.azimuth);
+                    const pos2d = project3DTo2D(pos3d.x, pos3d.y, pos3d.z);
+                    
+                    if (pos2d.depth > 0) {
+                        starPositions.push({
+                            star: star,
+                            index: index,
+                            pos2d: pos2d,
+                            pos3d: pos3d
+                        });
+                    }
+                }
+            });
+            
+            // 深度でソート（遠い順）
+            starPositions.sort((a, b) => b.pos2d.depth - a.pos2d.depth);
+            
+            // 星を描画
+            starPositions.forEach(sp => {
+                const star = sp.star;
+                const pos2d = sp.pos2d;
+                
+                // 星を描画
+                const size = star.getSize();
+                ctx.fillStyle = star.getColor();
+                ctx.globalAlpha = 0.8;
+                
+                // 星の光芒効果
+                const gradient = ctx.createRadialGradient(pos2d.x, pos2d.y, 0, pos2d.x, pos2d.y, size * 2);
+                gradient.addColorStop(0, star.getColor());
+                gradient.addColorStop(0.5, star.getColor() + '80');
+                gradient.addColorStop(1, star.getColor() + '00');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(pos2d.x, pos2d.y, size * 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 中心の明るい点
+                ctx.fillStyle = star.getColor();
+                ctx.globalAlpha = 1;
+                ctx.beginPath();
+                ctx.arc(pos2d.x, pos2d.y, size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 星の名前を表示（主要な星のみ）
+                if (star.name && star.type !== 'normal') {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '10px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.globalAlpha = 0.7;
+                    ctx.fillText(star.name, pos2d.x, pos2d.y - size - 5);
+                }
+            });
+            
+            ctx.globalAlpha = 1;
+            
+            // 星座線を描画
+            if (showConstellations) {
+                drawConstellationLines(starPositions);
+            }
+        }
+        
+        // 星座線の描画
+        function drawConstellationLines(starPositions) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 1;
+            
+            // 北斗七星の線
+            constellationLines.bigDipper.forEach(([idx1, idx2]) => {
+                const star1 = starPositions.find(sp => sp.index === idx1);
+                const star2 = starPositions.find(sp => sp.index === idx2);
+                
+                if (star1 && star2) {
+                    ctx.beginPath();
+                    ctx.moveTo(star1.pos2d.x, star1.pos2d.y);
+                    ctx.lineTo(star2.pos2d.x, star2.pos2d.y);
+                    ctx.stroke();
+                }
+            });
+            
+            // オリオン座の線
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.3)';
+            constellationLines.orion.forEach(([idx1, idx2]) => {
+                const star1 = starPositions.find(sp => sp.index === idx1);
+                const star2 = starPositions.find(sp => sp.index === idx2);
+                
+                if (star1 && star2) {
+                    ctx.beginPath();
+                    ctx.moveTo(star1.pos2d.x, star1.pos2d.y);
+                    ctx.lineTo(star2.pos2d.x, star2.pos2d.y);
+                    ctx.stroke();
+                }
+            });
+        }
+        
+        // 地面と地平線の描画（シンプル版）
+        function drawGround() {
+            // 地平線の頂点を計算
+            const groundPoints = [];
+            
+            // 地平線（高度0度）の円を描画
+            for (let az = 0; az <= Math.PI * 2; az += 0.05) {
+                const pos3d = sphericalToCartesian(0, az, 500);
+                const pos2d = project3DTo2D(pos3d.x, pos3d.y, pos3d.z);
+                groundPoints.push({x: pos2d.x, y: pos2d.y, depth: pos2d.depth});
+            }
+            
+            // 地面を単色で塗りつぶす（シンプル）
+            ctx.fillStyle = 'rgba(15, 20, 15, 0.95)';
+            ctx.beginPath();
+            
+            // 地平線の点から開始
+            let firstPoint = true;
+            groundPoints.forEach(point => {
+                if (point.depth > 0) {
+                    if (firstPoint) {
+                        ctx.moveTo(point.x, point.y);
+                        firstPoint = false;
+                    } else {
+                        ctx.lineTo(point.x, point.y);
+                    }
+                }
+            });
+            
+            // 画面の下部へ
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.closePath();
+            ctx.fill();
+            
+            // 地平線を明確に描画
+            ctx.strokeStyle = '#4a9eff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            firstPoint = true;
+            groundPoints.forEach(point => {
+                if (point.depth > 0) {
+                    if (firstPoint) {
+                        ctx.moveTo(point.x, point.y);
+                        firstPoint = false;
+                    } else {
+                        ctx.lineTo(point.x, point.y);
+                    }
+                }
+            });
+            ctx.stroke();
+        }
+        
+        // 描画メインループ
+        function draw() {
+            // 背景をクリア（空のグラデーション）
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGradient.addColorStop(0, '#000814');
+            skyGradient.addColorStop(0.7, '#001428');
+            skyGradient.addColorStop(1, '#0a1520');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // グリッドを描画
+            drawGrid();
+            
+            // 天の赤道を描画
+            drawCelestialEquator();
+            
+            // 星を描画
+            drawStars();
+            
+            // 地面と地平線を最後に描画（星を隠すため）
+            drawGround();
+        }
+        
+        // アニメーションループ
+        function animate() {
+            if (isPlaying) {
+                time += speed / 3600; // 1フレームで進む時間
+                if (time >= 24) time -= 24;
+                updateTimeDisplay();
+            }
+            
+            draw();
+            requestAnimationFrame(animate);
+        }
+        
+        // 時刻表示の更新
+        function updateTimeDisplay() {
+            const hours = Math.floor(time);
+            const minutes = Math.floor((time - hours) * 60);
+            document.getElementById('current-time').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+        }
+        
+        // コントロールのイベントリスナー
+        document.getElementById('playPauseBtn').addEventListener('click', function() {
+            isPlaying = !isPlaying;
+            this.textContent = isPlaying ? '⏸️ 一時停止' : '▶️ 再生';
+            this.classList.toggle('active', isPlaying);
+        });
+        
+        document.getElementById('resetBtn').addEventListener('click', function() {
+            time = 0;
+            camera.rotX = 0;
+            camera.rotY = 0;
+            camera.zoom = 1;
+            updateTimeDisplay();
+        });
+        
+        document.getElementById('speedSlider').addEventListener('input', function() {
+            speed = parseInt(this.value);
+            document.getElementById('speedValue').textContent = speed;
+        });
+        
+        document.getElementById('latitudeSlider').addEventListener('input', function() {
+            latitude = parseInt(this.value);
+            document.getElementById('latitudeValue').textContent = latitude;
+        });
+        
+        document.getElementById('showConstellations').addEventListener('change', function() {
+            showConstellations = this.checked;
+        });
+        
+        document.getElementById('showGrid').addEventListener('change', function() {
+            showGrid = this.checked;
+        });
+        
+        // マウス操作
+        canvas.addEventListener('mousedown', function(e) {
+            isDragging = true;
+            lastMouseX = e.clientX;
+            lastMouseY = e.clientY;
+        });
+        
+        canvas.addEventListener('mousemove', function(e) {
+            if (isDragging) {
+                const deltaX = e.clientX - lastMouseX;
+                const deltaY = e.clientY - lastMouseY;
+                
+                camera.rotY += deltaX * 0.005;
+                camera.rotX += deltaY * 0.005;
+                
+                // X軸の回転を制限
+                camera.rotX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, camera.rotX));
+                
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+            }
+        });
+        
+        canvas.addEventListener('mouseup', function() {
+            isDragging = false;
+        });
+        
+        canvas.addEventListener('mouseleave', function() {
+            isDragging = false;
+        });
+        
+        // マウスホイールでズーム
+        canvas.addEventListener('wheel', function(e) {
+            e.preventDefault();
+            camera.zoom *= (1 - e.deltaY * 0.001);
+            camera.zoom = Math.max(0.5, Math.min(3, camera.zoom));
+        }, {passive: false});
+        
+        // タッチ操作対応
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let initialPinchDistance = 0;
+        let isPinching = false;
+        
+        canvas.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            
+            if (e.touches.length === 1) {
+                isDragging = true;
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            } else if (e.touches.length === 2) {
+                // ピンチズーム開始
+                isPinching = true;
+                isDragging = false;
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                initialPinchDistance = Math.sqrt(dx * dx + dy * dy);
+            }
+        }, {passive: false});
+        
+        canvas.addEventListener('touchmove', function(e) {
+            e.preventDefault();
+            
+            if (isPinching && e.touches.length === 2) {
+                // ピンチズーム
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                const scale = distance / initialPinchDistance;
+                camera.zoom *= scale;
+                camera.zoom = Math.max(0.5, Math.min(3, camera.zoom));
+                
+                initialPinchDistance = distance;
+            } else if (isDragging && e.touches.length === 1) {
+                // スワイプで回転
+                const deltaX = e.touches[0].clientX - touchStartX;
+                const deltaY = e.touches[0].clientY - touchStartY;
+                
+                camera.rotY += deltaX * 0.01;
+                camera.rotX += deltaY * 0.01;
+                
+                camera.rotX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, camera.rotX));
+                
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }
+        }, {passive: false});
+        
+        canvas.addEventListener('touchend', function(e) {
+            if (e.touches.length === 0) {
+                isDragging = false;
+                isPinching = false;
+            } else if (e.touches.length === 1) {
+                // 1本指に戻った場合
+                isPinching = false;
+                isDragging = true;
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }
+        });
+        
+        // ヘルプボタンのイベント
+        document.getElementById('help-btn').addEventListener('click', function() {
+            document.getElementById('mobile-help').classList.add('show');
+        });
+        
+        document.getElementById('close-help').addEventListener('click', function() {
+            document.getElementById('mobile-help').classList.remove('show');
+        });
+        
+        // モバイルヘルプの背景タップで閉じる
+        document.getElementById('mobile-help').addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('show');
+            }
+        });
+        
+        // 初期化
+        updateTimeDisplay();
+        animate();
+    </script>
+</body>
+</html>
